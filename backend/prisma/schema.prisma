@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────────────────
+
+enum WeatherDataSource {
+  CURRENT
+  HISTORICAL
+  FORECAST
+}
+
+enum TemperatureUnit {
+  CELSIUS
+  FAHRENHEIT
+  KELVIN
+}
+
+// ─────────────────────────────────────────────────────────
+// TABLE: saved_locations
+// Geocoding cache — avoids redundant OWM geo API calls
+// ─────────────────────────────────────────────────────────
+
+model SavedLocation {
+  id           String   @id @default(uuid())
+  queryInput   String
+  resolvedName String
+  country      String   @db.Char(2)
+  state        String?
+  latitude     Float
+  longitude    Float
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  querySessions  WeatherQuerySession[]
+  weatherRecords WeatherRecord[]
+
+  @@index([resolvedName])
+  @@index([latitude, longitude])
+  @@map("saved_locations")
+}
+
+// ─────────────────────────────────────────────────────────
+// TABLE: weather_query_sessions
+// Groups a date-range request — one session = one POST /weather
+// ─────────────────────────────────────────────────────────
+
+model WeatherQuerySession {
+  id              String          @id @default(uuid())
+  locationId      String
+  startDate       DateTime        @db.Date
+  endDate         DateTime        @db.Date
+  temperatureUnit TemperatureUnit @default(CELSIUS)
+  aiSummary       String?         @db.Text
+  aiModel         String?         @db.VarChar(60)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  deletedAt       DateTime?
+
+  location SavedLocation   @relation(fields: [locationId], references: [id])
+  records  WeatherRecord[]
+
+  @@index([locationId])
+  @@index([startDate])
+  @@index([deletedAt])
+  @@map("weather_query_sessions")
+}
+
+// ─────────────────────────────────────────────────────────
+// TABLE: weather_records
+// One row per day — child of WeatherQuerySession
+// ─────────────────────────────────────────────────────────
+
+model WeatherRecord {
+  id                 String              @id @default(uuid())
+  sessionId          String
+  locationId         String
+  dataSource         WeatherDataSource
+  targetDate         DateTime
+  fetchedAt          DateTime            @default(now())
+  temperatureValue   Float
+  temperatureUnit    TemperatureUnit     @default(CELSIUS)
+  feelsLike          Float?
+  humidity           Int
+  pressure           Int
+  windSpeed          Float
+  windDegree         Int?
+  windGust           Float?
+  visibility         Int?
+  cloudCover         Int?
+  uvIndex            Float?
+  precipitation      Float?
+  weatherMain        String              @db.VarChar(50)
+  weatherDescription String              @db.VarChar(100)
+  weatherIconCode    String              @db.VarChar(10)
+  sunriseAt          DateTime?
+  sunsetAt           DateTime?
+  notes              String?             @db.Text
+  deletedAt          DateTime?
+
+  session  WeatherQuerySession @relation(fields: [sessionId], references: [id])
+  location SavedLocation       @relation(fields: [locationId], references: [id])
+
+  @@index([sessionId])
+  @@index([locationId])
+  @@index([targetDate])
+  @@index([dataSource])
+  @@index([deletedAt])
+  @@map("weather_records")
+}
+
+// ─────────────────────────────────────────────────────────
+// TABLE: pm_accelerator_info
+// Static content for the PM Accelerator info section
+// ─────────────────────────────────────────────────────────
+
+model PmAcceleratorInfo {
+  id          Int      @id @default(autoincrement())
+  title       String
+  body        String   @db.Text
+  linkUrl     String?
+  isPublished Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("pm_accelerator_info")
+}

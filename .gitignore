@@ -1,0 +1,11 @@
+# Root-level gitignore (monorepo)
+# Each sub-package also has its own .gitignore
+
+# Never commit any .env files at any level
+**/.env
+**/.env.local
+**/.env.*.local
+
+node_modules/
+.DS_Store
+Thumbs.db

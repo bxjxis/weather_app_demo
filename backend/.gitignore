@@ -1,0 +1,27 @@
+# Environment — NEVER commit these
+.env
+.env.local
+.env.*.local
+
+# Build output
+dist/
+dist-seed/
+
+# Dependencies
+node_modules/
+
+# Prisma generated client (re-generated via prisma generate)
+node_modules/.prisma/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
